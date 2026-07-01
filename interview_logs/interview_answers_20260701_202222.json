@@ -1,0 +1,89 @@
+{
+  "started_at": "2026-07-01T20:22:22.280539",
+  "roles": [
+    "ML Engineer",
+    "Data Scientist"
+  ],
+  "answers": [
+    {
+      "question_id": "warmup_1",
+      "role": "ML Engineer",
+      "question": "Tell me about yourself. What interests you about this role? Also briefly highlight your key projects and certifications.",
+      "answer_text": "I am Tasia Mata and I am currently pursuing BTEC in computer science engineering. I am passionate about artificial intelligence, machine learning, data science and generative AI. I have built multiple",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:23:21.985899"
+    },
+    {
+      "question_id": "ml_19",
+      "role": "ML Engineer",
+      "question": "Describe how to design a retraining pipeline.",
+      "answer_text": "Deep learning, NLP, recommendation systems, conversational AI, and end-to-end AI applications using Python, TensorFlow, Psychic Learn, Fast API, and Data Science Libraries.",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:23:57.763144"
+    },
+    {
+      "question_id": "ml_13",
+      "role": "ML Engineer",
+      "question": "Explain A/B testing for ML models.",
+      "answer_text": "intelligence, machine learning, data science, and generative AI. I have built multiple hands-on projects in machine learning, deep learning, NLP, recommendation systems, conversational AI, and end-to-end AI applications.",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:24:35.898861"
+    },
+    {
+      "question_id": "ml_16",
+      "role": "ML Engineer",
+      "question": "Explain canary deployment for ML models.",
+      "answer_text": "learning technologies such as LLMs, RAC pipelines, prompt engineering, embeddings, vector databases, chain and agent AI systems. Because I am very interested in",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:25:13.947106"
+    },
+    {
+      "question_id": "ml_3",
+      "role": "ML Engineer",
+      "question": "How would you design an online prediction service for a large-scale ML model?",
+      "answer_text": "Generative Science Library, Action Systems, Conversational AI, and end-to-end AI applications using Python, TensorFlow, Psychic Learn, Fast API, and Data Science Libraries.",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:25:49.136766"
+    },
+    {
+      "question_id": "ds_20",
+      "role": "Data Scientist",
+      "question": "What is the difference between bagging and boosting?",
+      "answer_text": "solving practical problems and continuously improving my technical skills. I am currently looking for opportunities where I can",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:26:20.527855"
+    },
+    {
+      "question_id": "ds_14",
+      "role": "Data Scientist",
+      "question": "What is data leakage and how do you prevent it?",
+      "answer_text": "(Candidate stopped early)",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:26:59.695833"
+    },
+    {
+      "question_id": "ds_13",
+      "role": "Data Scientist",
+      "question": "How do you choose evaluation metrics for a regression problem?",
+      "answer_text": "my technical skills. I am currently looking for opportunities where I can contribute, learn from problems, and continuously improving my technical",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:27:31.423038"
+    },
+    {
+      "question_id": "ds_11",
+      "role": "Data Scientist",
+      "question": "Explain logistic regression and how it differs from linear regression.",
+      "answer_text": "passionate about artificial intelligence, machine learning, data science, and generative AI. I have built multiple hands-on projects.",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:27:59.930248"
+    },
+    {
+      "question_id": "ds_17",
+      "role": "Data Scientist",
+      "question": "Describe k-means clustering and its limitations.",
+      "answer_text": "AI and end-to-end AI applications using Python, TensorFlow, Scikit-learn, Fast API, and Data S-",
+      "was_timeout": false,
+      "answered_at": "2026-07-01T20:28:29.943332"
+    }
+  ]
+}

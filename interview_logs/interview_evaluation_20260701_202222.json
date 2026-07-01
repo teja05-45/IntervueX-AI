@@ -1,0 +1,233 @@
+{
+  "roles": {
+    "ML Engineer": {
+      "confidence": 0.95,
+      "rationale": "The candidate has extensive experience with machine learning and AI technologies, including model training, fine-tuning, and deployment, as well as expertise in areas like natural language processing and computer vision."
+    },
+    "Data Scientist": {
+      "confidence": 0.85,
+      "rationale": "The candidate has a strong background in data science, with experience in data analysis, visualization, and modeling, as well as expertise in tools like Pandas, NumPy, and Scikit-learn."
+    }
+  },
+  "questions": {
+    "ML Engineer": [
+      {
+        "id": "warmup_1",
+        "question": "Tell me about yourself. What interests you about this role? Also briefly highlight your key projects and certifications.",
+        "difficulty": "easy",
+        "ideal_answer": "A strong answer covers background, relevant experience, motivation for the role, and key strengths. Clear communication and enthusiasm are valued.",
+        "expected_concepts": [
+          "self-introduction",
+          "motivation",
+          "background",
+          "experience"
+        ],
+        "answer_text": "I am Tasia Mata and I am currently pursuing BTEC in computer science engineering. I am passionate about artificial intelligence, machine learning, data science and generative AI. I have built multiple",
+        "score": null,
+        "reasoning": null,
+        "strengths": [],
+        "weaknesses": []
+      },
+      {
+        "id": "ml_19",
+        "question": "Describe how to design a retraining pipeline.",
+        "difficulty": "medium",
+        "ideal_answer": "A retraining pipeline schedules data collection, validation, training, evaluation, and deployment with monitoring and rollback options.",
+        "expected_concepts": [
+          "retraining",
+          "pipeline",
+          "validation",
+          "deployment"
+        ],
+        "answer_text": "Deep learning, NLP, recommendation systems, conversational AI, and end-to-end AI applications using Python, TensorFlow, Psychic Learn, Fast API, and Data Science Libraries.",
+        "score": 0,
+        "reasoning": "The candidate's answer does not address the question about designing a retraining pipeline, instead listing various AI and ML topics and tools.",
+        "strengths": [],
+        "weaknesses": [
+          "Failed to understand the question context",
+          "Provided irrelevant information"
+        ]
+      },
+      {
+        "id": "ml_13",
+        "question": "Explain A/B testing for ML models.",
+        "difficulty": "medium",
+        "ideal_answer": "A/B testing compares models by splitting traffic and evaluating KPIs. It requires careful randomization and sufficient sample size.",
+        "expected_concepts": [
+          "A/B testing",
+          "traffic split",
+          "KPIs"
+        ],
+        "answer_text": "intelligence, machine learning, data science, and generative AI. I have built multiple hands-on projects in machine learning, deep learning, NLP, recommendation systems, conversational AI, and end-to-end AI applications.",
+        "score": 0,
+        "reasoning": "The candidate's answer does not address A/B testing for ML models and instead lists various unrelated topics and projects, showing no understanding of the question.",
+        "strengths": [],
+        "weaknesses": [
+          "Failed to address the question",
+          "Lacked relevant concepts such as A/B testing, traffic split, and KPIs"
+        ]
+      },
+      {
+        "id": "ml_16",
+        "question": "Explain canary deployment for ML models.",
+        "difficulty": "medium",
+        "ideal_answer": "Canary deployment routes a small percentage of traffic to a new model to validate performance before full rollout.",
+        "expected_concepts": [
+          "canary",
+          "deployment",
+          "validation"
+        ],
+        "answer_text": "learning technologies such as LLMs, RAC pipelines, prompt engineering, embeddings, vector databases, chain and agent AI systems. Because I am very interested in",
+        "score": 0,
+        "reasoning": "The candidate's answer does not address the question about canary deployment for ML models, instead discussing unrelated topics in machine learning.",
+        "strengths": [],
+        "weaknesses": [
+          "off-topic response",
+          "lack of understanding of canary deployment"
+        ]
+      },
+      {
+        "id": "ml_3",
+        "question": "How would you design an online prediction service for a large-scale ML model?",
+        "difficulty": "hard",
+        "ideal_answer": "Key aspects include low-latency model serving (possibly with model quantization or distillation), autoscaling, caching, request batching, feature computation strategy (online vs offline), robust logging, A/B testing, and canary deployments. You also need monitoring for latency, errors, and model performance.",
+        "expected_concepts": [
+          "model serving",
+          "latency",
+          "autoscaling",
+          "feature store",
+          "monitoring"
+        ],
+        "answer_text": "Generative Science Library, Action Systems, Conversational AI, and end-to-end AI applications using Python, TensorFlow, Psychic Learn, Fast API, and Data Science Libraries.",
+        "score": 0,
+        "reasoning": "The candidate's answer does not address the question about designing an online prediction service for a large-scale ML model, instead listing unrelated technologies and libraries.",
+        "strengths": [],
+        "weaknesses": [
+          "Lack of relevance to the question",
+          "Failure to mention key concepts such as model serving, latency, and autoscaling"
+        ]
+      }
+    ],
+    "Data Scientist": [
+      {
+        "id": "ds_20",
+        "question": "What is the difference between bagging and boosting?",
+        "difficulty": "medium",
+        "ideal_answer": "Bagging trains models independently to reduce variance (e.g., Random Forest). Boosting trains sequentially to reduce bias (e.g., XGBoost).",
+        "expected_concepts": [
+          "bagging",
+          "boosting",
+          "variance",
+          "bias"
+        ],
+        "answer_text": "solving practical problems and continuously improving my technical skills. I am currently looking for opportunities where I can",
+        "score": 0,
+        "reasoning": "The candidate's answer is completely off-topic and does not address the question about the difference between bagging and boosting.",
+        "strengths": [],
+        "weaknesses": [
+          "failed to understand the question",
+          "provided an unrelated response"
+        ]
+      },
+      {
+        "id": "ds_14",
+        "question": "What is data leakage and how do you prevent it?",
+        "difficulty": "medium",
+        "ideal_answer": "Data leakage occurs when training data includes information not available at inference time. Prevent by proper splits, time-aware validation, and careful feature engineering.",
+        "expected_concepts": [
+          "data leakage",
+          "validation",
+          "features",
+          "time split"
+        ],
+        "answer_text": "(Candidate stopped early)",
+        "score": 0,
+        "reasoning": "The candidate failed to provide any answer, showing no understanding of the concept of data leakage or how to prevent it.",
+        "strengths": [],
+        "weaknesses": [
+          "Lack of knowledge on data leakage",
+          "Inability to provide a relevant response"
+        ]
+      },
+      {
+        "id": "ds_13",
+        "question": "How do you choose evaluation metrics for a regression problem?",
+        "difficulty": "easy",
+        "ideal_answer": "Use MAE, MSE, RMSE, and R2. The choice depends on sensitivity to outliers and interpretability requirements.",
+        "expected_concepts": [
+          "MAE",
+          "MSE",
+          "RMSE",
+          "R2"
+        ],
+        "answer_text": "my technical skills. I am currently looking for opportunities where I can contribute, learn from problems, and continuously improving my technical",
+        "score": 0,
+        "reasoning": "The candidate's answer is completely off-topic and does not demonstrate any understanding of the question or the expected concepts.",
+        "strengths": [],
+        "weaknesses": [
+          "Failed to address the question",
+          "Lacked relevant technical knowledge",
+          "Provided a generic, non-technical response"
+        ]
+      },
+      {
+        "id": "ds_11",
+        "question": "Explain logistic regression and how it differs from linear regression.",
+        "difficulty": "easy",
+        "ideal_answer": "Logistic regression models probability with a sigmoid and is used for classification, while linear regression predicts continuous values. Loss functions differ (log loss vs MSE).",
+        "expected_concepts": [
+          "logistic regression",
+          "linear regression",
+          "classification",
+          "sigmoid"
+        ],
+        "answer_text": "passionate about artificial intelligence, machine learning, data science, and generative AI. I have built multiple hands-on projects.",
+        "score": 0,
+        "reasoning": "The candidate's answer does not address the question about logistic regression and its difference from linear regression, instead focusing on their personal interests and experience.",
+        "strengths": [],
+        "weaknesses": [
+          "Failed to address the question directly",
+          "Lacked relevant technical details"
+        ]
+      },
+      {
+        "id": "ds_17",
+        "question": "Describe k-means clustering and its limitations.",
+        "difficulty": "medium",
+        "ideal_answer": "K-means partitions data into k clusters minimizing within-cluster distance. Limitations include sensitivity to k, initialization, and non-spherical clusters.",
+        "expected_concepts": [
+          "k-means",
+          "clustering",
+          "initialization",
+          "limitations"
+        ],
+        "answer_text": "AI and end-to-end AI applications using Python, TensorFlow, Scikit-learn, Fast API, and Data S-",
+        "score": 0,
+        "reasoning": "The candidate's answer does not address the question about k-means clustering and its limitations, instead mentioning unrelated technologies and frameworks.",
+        "strengths": [],
+        "weaknesses": [
+          "Failure to understand the question",
+          "Lack of relevant technical knowledge"
+        ]
+      }
+    ],
+    "coding_round": [
+      {
+        "id": "coding_942dbaa1ae",
+        "question": "Top K Frequent Elements. Write working code and explain time and space complexity.",
+        "difficulty": "medium",
+        "ideal_answer": "Coding answer expected. No automatic scoring for coding round.",
+        "expected_concepts": [
+          "code correctness",
+          "time complexity",
+          "space complexity"
+        ],
+        "answer_text": null,
+        "score": null,
+        "reasoning": null,
+        "strengths": [],
+        "weaknesses": []
+      }
+    ]
+  }
+}
