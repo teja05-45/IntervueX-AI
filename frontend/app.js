@@ -1093,7 +1093,9 @@ if (el.downloadAnswersBtn) {
     if (!state.sessionId) return;
     try {
       const data = await apiFetch(`/interview/${state.sessionId}/export`);
-      downloadPDF(data, "interview_answers.pdf", "Interview Answers");
+      // Offer a direct JSON download first; the API also serves this export
+      // as an attachment, and raw JSON preserves nested structure better.
+      downloadJSON(data, "interview_answers.json");
     } catch (err) {
       toast(`Download failed: ${err.message}`, "error");
     }
