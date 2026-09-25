@@ -134,11 +134,14 @@ def _create_default_client() -> LLMClient:
     except LLMError as exc:
         import logging
 
-        logging.getLogger(__name__).warning("LLM client not configured: %s", exc)
+        # Capture the message now: the exception variable is unbound after
+        # the except block, so a closure must not reference `exc` directly.
+        config_error = str(exc)
+        logging.getLogger(__name__).warning("LLM client not configured: %s", config_error)
 
         class _UnavailableClient:
             def chat(self, system_prompt: str, user_prompt: str, max_tokens: int = 512) -> str:
-                raise LLMError(str(exc))
+                raise LLMError(config_error)
 
         return _UnavailableClient()  # type: ignore[return-value]
 
