@@ -1,4 +1,3 @@
-from .client import LLMClient, llm_client
+from .client import LLMClient, LLMError, llm_client, parse_llm_json
 
-__all__ = ["LLMClient", "llm_client"]
-
+__all__ = ["LLMClient", "LLMError", "llm_client", "parse_llm_json"]
