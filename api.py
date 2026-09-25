@@ -282,17 +282,16 @@ async def analyze_resume(file: UploadFile = File(...)) -> Dict[str, object]:
     }
 
 
+class RolesExtractRequest(BaseModel):
+    resume_text: str = Field(min_length=1)
+    max_roles: int = Field(default=2, ge=1, le=5)
+
+
 @app.post("/roles/extract")
-def extract_roles(payload: Dict[str, object]) -> Dict[str, object]:
-    resume_text = str(payload.get("resume_text", "")).strip()
-    if not resume_text:
+def extract_roles(payload: RolesExtractRequest) -> Dict[str, object]:
+    if not payload.resume_text.strip():
         raise HTTPException(status_code=400, detail="resume_text is required.")
-    try:
-        max_roles = int(payload.get("max_roles", 2))
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=422, detail="max_roles must be an integer.")
-    max_roles = max(1, min(5, max_roles))
-    roles = extract_roles_from_resume(resume_text, max_roles=max_roles)
+    roles = extract_roles_from_resume(payload.resume_text, max_roles=payload.max_roles)
     return {
         "roles": [RoleInput(name=r.name, confidence=r.confidence, rationale=r.rationale) for r in roles],
     }

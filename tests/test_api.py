@@ -105,8 +105,9 @@ def test_resume_parse_text_ok(client):
 
 
 def test_roles_extract_requires_text(client):
+    # Pydantic enforces the field constraints (blank text fails min_length).
     response = client.post("/roles/extract", json={"resume_text": ""})
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 def test_roles_extract_validates_max_roles(client):
@@ -116,7 +117,7 @@ def test_roles_extract_validates_max_roles(client):
     assert response.status_code == 422
 
 
-def test_roles_extract_clamps_max_roles(client, stub_llm):
+def test_roles_extract_rejects_out_of_range_max_roles(client, stub_llm):
     stub_llm.role_payload = {
         "roles": [
             {"name": "Backend Engineer", "confidence": 0.9, "rationale": "a"},
@@ -125,8 +126,10 @@ def test_roles_extract_clamps_max_roles(client, stub_llm):
         ]
     }
     response = client.post("/roles/extract", json={"resume_text": "x" * 50, "max_roles": 99})
-    assert response.status_code == 200
-    assert len(response.json()["roles"]) <= 5
+    assert response.status_code == 422
+    ok = client.post("/roles/extract", json={"resume_text": "x" * 50, "max_roles": 2})
+    assert ok.status_code == 200
+    assert len(ok.json()["roles"]) <= 2
 
 
 # --- interview lifecycle ---
