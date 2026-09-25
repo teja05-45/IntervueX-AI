@@ -19,7 +19,8 @@ class LLMConfig:
     provider: str = os.getenv("LLM_PROVIDER", "groq")
     # Default to a widely-available Groq model; can be overridden via env.
     model: str = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
-    temperature: float = float(os.getenv("LLM_TEMPERATURE", "0.2"))
+    # Set after dataclass definition; see _coerce_temperature below.
+    temperature: float = 0.2
     # Seconds before a chat completion request is aborted.
     timeout: float = float(os.getenv("LLM_TIMEOUT", "30"))
     # Base URL for the Ollama server when provider is "ollama".
@@ -59,7 +60,16 @@ class CodingRoundConfig:
     )
 
 
-llm_config = LLMConfig()
+def _coerce_temperature(raw: str | None) -> float:
+    """Keep LLM temperature in the [0, 2] range supported by providers."""
+    try:
+        temperature = float(raw if raw is not None else "0.2")
+    except (TypeError, ValueError):
+        return 0.2
+    return max(0.0, min(2.0, temperature))
+
+
+llm_config = LLMConfig(temperature=_coerce_temperature(os.getenv("LLM_TEMPERATURE")))
 embedding_config = EmbeddingConfig()
 vector_store_config = VectorStoreConfig()
 audio_config = AudioConfig()
