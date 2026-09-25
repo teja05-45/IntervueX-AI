@@ -112,60 +112,70 @@ class InterviewSession:
     def get_next_question(self) -> Optional[QuestionRecord]:
         """
         Retrieve the next question: first returns warmup, then technical questions
-        from the vector store for the current role.
+        from the vector store for the current role, then the coding round.
+
+        If the question pool for a role is exhausted before its quota is met,
+        the quota is reduced to what was actually served so the interview can
+        still proceed to the coding round instead of getting stuck.
         """
-        # First question is always the warmup.
-        if not self.warmup_done:
-            self.warmup_done = True
-            self.questions_by_role[self.role_order[0]].append(
-                QuestionWithEvaluation(question=self._warmup_record)
+        while True:
+            # First question is always the warmup.
+            if not self.warmup_done:
+                self.warmup_done = True
+                self.questions_by_role[self.role_order[0]].append(
+                    QuestionWithEvaluation(question=self._warmup_record)
+                )
+                return self._warmup_record
+
+            if not self._has_more_technical_questions():
+                if not self.coding_round_done:
+                    self.coding_round_done = True
+                    selected_coding_question = (
+                        random.choice(self._coding_round_questions)
+                        if self._coding_round_questions
+                        else self._fallback_coding_round_record
+                    )
+                    self.questions_by_role[self.coding_role_name].append(
+                        QuestionWithEvaluation(question=selected_coding_question)
+                    )
+                    return selected_coding_question
+                return None
+
+            role_name = self._current_role_name()
+            quota = self.questions_per_role[role_name]
+            current_count = len(self.questions_by_role[role_name])
+
+            if current_count >= quota:
+                # Move to next role that still has remaining questions
+                for idx, rname in enumerate(self.role_order):
+                    if len(self.questions_by_role[rname]) < self.questions_per_role[rname]:
+                        self.current_role_index = idx
+                        role_name = rname
+                        quota = self.questions_per_role[rname]
+                        break
+
+            if len(self.questions_by_role[role_name]) >= quota:
+                # Should not happen (guarded by _has_more_technical_questions),
+                # but avoid an infinite loop if quotas are inconsistent.
+                return None
+
+            remaining = quota - len(self.questions_by_role[role_name])
+            n_to_fetch = min(5, max(remaining, 1) + 2)
+            fetched = self.store.get_random_questions_for_role(
+                role=role_name,
+                n=n_to_fetch,
+                exclude_ids=self.asked_question_ids,
             )
-            return self._warmup_record
+            if not fetched:
+                # Pool exhausted for this role: shrink its quota to what was
+                # served and loop so the interview can continue.
+                self.questions_per_role[role_name] = len(self.questions_by_role[role_name])
+                continue
 
-        if not self._has_more_technical_questions():
-            if not self.coding_round_done:
-                self.coding_round_done = True
-                selected_coding_question = (
-                    random.choice(self._coding_round_questions)
-                    if self._coding_round_questions
-                    else self._fallback_coding_round_record
-                )
-                self.questions_by_role[self.coding_role_name].append(
-                    QuestionWithEvaluation(question=selected_coding_question)
-                )
-                return selected_coding_question
-            return None
-
-        role_name = self._current_role_name()
-        quota = self.questions_per_role[role_name]
-        current_count = len(self.questions_by_role[role_name])
-
-        if current_count >= quota:
-            # Move to next role that still has remaining questions
-            for idx, rname in enumerate(self.role_order):
-                if len(self.questions_by_role[rname]) < self.questions_per_role[rname]:
-                    self.current_role_index = idx
-                    role_name = rname
-                    quota = self.questions_per_role[rname]
-                    break
-
-        if len(self.questions_by_role[role_name]) >= quota:
-            return None
-
-        remaining = quota - len(self.questions_by_role[role_name])
-        n_to_fetch = min(5, max(remaining, 1) + 2)
-        fetched = self.store.get_random_questions_for_role(
-            role=role_name,
-            n=n_to_fetch,
-            exclude_ids=self.asked_question_ids,
-        )
-        if not fetched:
-            return None
-
-        question = self._select_question(role_name, fetched)
-        self.asked_question_ids.append(question.id)
-        self.questions_by_role[role_name].append(QuestionWithEvaluation(question=question))
-        return question
+            question = self._select_question(role_name, fetched)
+            self.asked_question_ids.append(question.id)
+            self.questions_by_role[role_name].append(QuestionWithEvaluation(question=question))
+            return question
 
     def record_answer_evaluation(
         self,
