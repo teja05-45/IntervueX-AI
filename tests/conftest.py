@@ -83,6 +83,7 @@ class FakeEmbedder:
         return [self._vector(t) for t in texts]
 
     def _vector(self, text: str):
+        import hashlib
         import math
 
         vec = [0.0] * self.dim
@@ -90,7 +91,10 @@ class FakeEmbedder:
         if not tokens:
             return vec
         for token in tokens:
-            idx = hash(token) % self.dim
+            # Stable hash: python's hash() is randomized per process, which
+            # would break vector comparisons across embedder instances.
+            digest = hashlib.md5(token.encode("utf-8")).digest()
+            idx = int.from_bytes(digest[:4], "big") % self.dim
             vec[idx] += 1.0
         norm = math.sqrt(sum(v * v for v in vec)) or 1.0
         return [v / norm for v in vec]
