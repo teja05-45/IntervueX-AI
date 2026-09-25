@@ -782,6 +782,8 @@ const setQuestion = (question) => {
   }
 };
 
+const INTRO_SECONDS = 20;
+
 const startIntro = async () => {
   const roleNames = state.roles.map((r) => r.name).join(", ");
   const introText =
@@ -796,12 +798,21 @@ const startIntro = async () => {
   resetAudioUI();
   speakText(introText);
   toast("Interviewer introduction in progress. Starting questions in 20 seconds...", "info");
+  // Show a visible countdown so the wait is not silent dead time.
+  let remaining = INTRO_SECONDS;
+  const countdown = setInterval(() => {
+    remaining -= 1;
+    if (remaining > 0) {
+      el.questionText.textContent = `Interview starting... first question in ${remaining}s.`;
+    }
+  }, 1000);
   state.introTimer = setTimeout(async () => {
+    clearInterval(countdown);
     state.introTimer = null;
     el.questionText.textContent = "Loading first question...";
     el.questionTag.textContent = "Loading";
     await loadNextQuestion();
-  }, 20000);
+  }, INTRO_SECONDS * 1000);
 };
 
 const initMicStream = async () => {
