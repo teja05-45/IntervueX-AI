@@ -314,7 +314,8 @@ def start_interview(payload: StartInterviewRequest) -> StartInterviewResponse:
         raise HTTPException(status_code=400, detail="Provide roles or resume_text to start an interview.")
 
     store = InterviewVectorStore()
-    store.seed_if_empty()
+    if not store.seed_if_empty() and store.count() == 0:
+        logger.error("Vector store is empty: question retrieval will fail for new roles.")
     session = InterviewSession(roles=roles, store=store)
     evaluator = AnswerEvaluator(store=store)
 
