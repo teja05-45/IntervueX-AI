@@ -906,6 +906,9 @@ el.startBtn.addEventListener("click", async () => {
     toast("No roles detected yet.", "error");
     return;
   }
+  // Guard against double clicks creating multiple sessions.
+  if (el.startBtn.disabled) return;
+  el.startBtn.disabled = true;
   toast("Starting interview...", "info");
   try {
     state.interviewLocked = false;
@@ -951,6 +954,8 @@ el.startBtn.addEventListener("click", async () => {
     await startIntro();
   } catch (err) {
     toast(`Start failed: ${err.message}`, "error");
+  } finally {
+    el.startBtn.disabled = false;
   }
 });
 
