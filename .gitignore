@@ -18,19 +18,30 @@ env/
 .env
 *.env
 
-# IDE and editor settings
-.vscode/
-.idea/
-.cursor/
+# Test / tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Streamlit
-.streamlit/
+# Local runtime logs (interview artifacts)
+interview_logs/
+
+# Frontend
+node_modules/
 
 # Logs
 *.log
 
 # Vector database / embeddings
 vector_store/chroma_db/
+
+# Audio temp files
+*.wav
+*.webm
+*.ogg
+*.mp3
 
 # OS-specific
 .DS_Store
