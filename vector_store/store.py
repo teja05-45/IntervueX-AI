@@ -4,13 +4,30 @@ from dataclasses import dataclass
 from typing import List, Dict, Any, Optional
 
 import json
+import logging
+import math
 import random
+import threading
 
 import chromadb
 from chromadb.config import Settings
 from sentence_transformers import SentenceTransformer
 
 from config import embedding_config, vector_store_config
+
+logger = logging.getLogger(__name__)
+
+# Loading a SentenceTransformer takes several seconds; share one instance
+# across all store instances instead of reloading per request.
+_embedder_cache: Dict[str, SentenceTransformer] = {}
+_embedder_lock = threading.Lock()
+
+
+def _get_embedder(model_name: str) -> SentenceTransformer:
+    with _embedder_lock:
+        if model_name not in _embedder_cache:
+            _embedder_cache[model_name] = SentenceTransformer(model_name)
+        return _embedder_cache[model_name]
 
 
 @dataclass
@@ -45,7 +62,7 @@ class InterviewVectorStore:
             name=f"{vector_store_config.collection_name}_answers",
             metadata={"hnsw:space": "cosine"},
         )
-        self._embedder = SentenceTransformer(embedding_config.model_name)
+        self._embedder = _get_embedder(embedding_config.model_name)
         self.ensure_answer_collection()
 
     def _embed(self, texts: List[str]) -> List[List[float]]:
@@ -104,7 +121,8 @@ class InterviewVectorStore:
                 return
             if int(self._collection.count()) == 0:
                 return
-            data = self._collection.get(include=["documents", "metadatas", "ids"])
+            # Note: "ids" is not a valid include key; ids are returned always.
+            data = self._collection.get(include=["documents", "metadatas"])
             ids = list(data.get("ids", []))
             metadatas = list(data.get("metadatas", []))
             if not ids or not metadatas:
@@ -127,7 +145,9 @@ class InterviewVectorStore:
                 metadatas=answer_metadatas,
                 embeddings=answer_embeddings,
             )
-        except Exception:
+        except Exception as exc:
+            # Backfill is best-effort; log instead of failing interview startup.
+            logger.warning("Answer collection backfill failed: %s", exc)
             return
 
     def count(self) -> int:
@@ -271,15 +291,22 @@ class InterviewVectorStore:
             return {"similarity": 0.0, "score": 0.0}
 
         stored = self._answer_collection.get(ids=[question_id], include=["embeddings"])
-        embeddings = stored.get("embeddings", []) if stored else []
-        if not embeddings:
+        # `stored` may be None and its "embeddings" value may be an empty numpy
+        # array (which has ambiguous truth value), so avoid `or` on both.
+        embeddings = stored.get("embeddings") if stored else None
+        if embeddings is None or len(embeddings) == 0:
             return {"similarity": 0.0, "score": 0.0}
+        embeddings = list(embeddings)
         ideal_embedding = embeddings[0]
         cand_embedding = self._embed([candidate_answer])[0]
         dot = sum(a * b for a, b in zip(ideal_embedding, cand_embedding))
         norm_a = sum(a * a for a in ideal_embedding) ** 0.5
         norm_b = sum(b * b for b in cand_embedding) ** 0.5
         similarity = dot / (norm_a * norm_b) if norm_a and norm_b else 0.0
+        # Guard against degenerate embeddings and float drift at the boundaries.
+        if math.isnan(similarity) or math.isinf(similarity):
+            similarity = 0.0
+        similarity = max(0.0, min(1.0, similarity))
 
         if similarity >= 0.78:
             score = 2.0
