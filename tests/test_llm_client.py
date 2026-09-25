@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_unconfigured_default_client_raises_llm_error(monkeypatch):
     from llm_client.client import _create_default_client
 
