@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from tests.helpers import make_question
 
 
@@ -37,9 +39,6 @@ def test_concept_coverage_empty_concepts_is_zero():
     assert AnswerEvaluator._concept_coverage([], "any answer") == 0.0
 
 
-import pytest  # noqa: E402
-
-
 def test_evaluate_answer_blends_llm_and_semantic_scores(seeded_store, stub_llm):
     from evaluation_engine import AnswerEvaluator
 
@@ -72,6 +71,27 @@ def test_evaluate_answer_handles_malformed_llm_json(seeded_store, stub_llm):
     )
     # Malformed score falls back to default 1, blended score stays in range.
     assert 0 <= result["score"] <= 100
+
+
+def test_evaluate_answer_recovers_fenced_llm_json(seeded_store, stub_llm, monkeypatch):
+    from evaluation_engine import AnswerEvaluator
+    import evaluation_engine.evaluator as evaluator_module
+
+    def fenced(system_prompt, user_prompt, max_tokens=512, **kwargs):
+        return '```json\n{"score": 2, "reasoning": "good", "strengths": ["a"], "weaknesses": []}\n```'
+
+    monkeypatch.setattr(evaluator_module.llm_client, "chat", fenced)
+    evaluator = AnswerEvaluator(store=seeded_store)
+    result = evaluator.evaluate_answer(
+        question_id="be_1",
+        role_name="Backend Engineer",
+        question="q",
+        ideal_answer="ideal",
+        expected_concepts=["concept one"],
+        candidate_answer="concept one explained",
+    )
+    assert result["llm_score"] == 2
+    assert result["reasoning"] == "good"
 
 
 def test_evaluate_answer_without_store_uses_llm_only(stub_llm):

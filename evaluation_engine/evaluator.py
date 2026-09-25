@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Any
 
 from llm_client import llm_client
 from prompts import ANSWER_EVAL_SYSTEM_PROMPT, FINAL_SUMMARY_SYSTEM_PROMPT
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -74,9 +77,22 @@ class AnswerEvaluator:
         try:
             data = json.loads(response)
         except json.JSONDecodeError:
+            # Recover JSON wrapped in prose/code fences before giving up.
+            try:
+                start = response.find("{")
+                end = response.rfind("}")
+                data = json.loads(response[start : end + 1])
+            except (ValueError, json.JSONDecodeError):
+                data = {
+                    "score": 1,
+                    "reasoning": "Default partial score due to parsing error.",
+                    "strengths": [],
+                    "weaknesses": [],
+                }
+        if not isinstance(data, dict):
             data = {
                 "score": 1,
-                "reasoning": "Default partial score due to parsing error.",
+                "reasoning": "Default partial score due to malformed evaluator response.",
                 "strengths": [],
                 "weaknesses": [],
             }
@@ -88,7 +104,8 @@ class AnswerEvaluator:
                     question_id=question_id,
                     candidate_answer=candidate_answer,
                 )
-            except Exception:
+            except Exception as exc:
+                logger.warning("Semantic scoring unavailable for %s: %s", question_id, exc)
                 semantic = None
 
         similarity = float(semantic["similarity"]) if semantic else 0.0
