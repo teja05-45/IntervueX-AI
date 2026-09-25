@@ -70,7 +70,12 @@ def load_coding_round_questions() -> List[QuestionRecord]:
             continue
         try:
             text = _extract_text(path)
-        except Exception:
+        except Exception as exc:
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "Skipping unreadable coding question file %s: %s", path, exc
+            )
             continue
 
         for idx, title in enumerate(_extract_question_titles(text), start=1):

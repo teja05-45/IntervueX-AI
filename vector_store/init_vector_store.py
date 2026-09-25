@@ -128,7 +128,12 @@ def load_questions_from_role_pdfs(base_dir: str = ROLE_QUESTION_DIR) -> List[Que
 
             try:
                 text = _extract_text_from_pdf(path)
-            except Exception:
+            except Exception as exc:
+                import logging
+
+                logging.getLogger(__name__).warning(
+                    "Skipping unreadable question PDF %s: %s", path, exc
+                )
                 continue
 
             extracted = _extract_questions_from_text(text)
