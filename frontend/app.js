@@ -884,6 +884,9 @@ el.analyzeBtn.addEventListener("click", async () => {
     resumeToast("Please select a resume file.", "error");
     return;
   }
+  // Prevent overlapping analyze requests.
+  if (el.analyzeBtn.disabled) return;
+  el.analyzeBtn.disabled = true;
   const formData = new FormData();
   formData.append("file", file);
   resumeToast("Analyzing resume...", "info");
@@ -898,6 +901,8 @@ el.analyzeBtn.addEventListener("click", async () => {
     el.startBtn.disabled = state.roles.length === 0;
   } catch (err) {
     resumeToast(`Analyze failed: ${err.message}`, "error");
+  } finally {
+    el.analyzeBtn.disabled = false;
   }
 });
 
