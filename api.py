@@ -225,10 +225,18 @@ def _write_evaluation_json(state: SessionState) -> None:
     log_path = state.answer_log_path
     if not log_path:
         return
-    eval_path = log_path.replace("interview_answers_", "interview_evaluation_")
+    directory, filename = os.path.split(log_path)
+    if not filename.startswith("interview_answers_"):
+        logger.warning("Unexpected answer log name %s; skipping evaluation dump.", filename)
+        return
+    eval_path = os.path.join(directory, filename.replace("interview_answers_", "interview_evaluation_", 1))
     data = state.session.to_serializable()
-    with open(eval_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+    try:
+        with open(eval_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+    except OSError as exc:
+        logger.warning("Could not write evaluation JSON %s: %s", eval_path, exc)
+        return
     state.evaluation_saved = True
 
 
