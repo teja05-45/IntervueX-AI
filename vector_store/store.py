@@ -179,16 +179,17 @@ class InterviewVectorStore:
         """
         Retrieve `n` questions for the given role, using similarity search
         against a simple role description prompt. Excludes any question IDs
-        in `exclude_ids`.
+        in `exclude_ids`. Falls back to a default role when the requested
+        role has no questions so interviews can always proceed.
         """
         exclude_ids = exclude_ids or []
-        # Use a synthetic query based on role; questions are already curated.
+        n_results = min(n + len(exclude_ids), max(self.count(), 1))
         query_text = f"Technical interview question for role: {role}"
         query_embedding = self._embed([query_text])[0]
 
         results = self._collection.query(
             query_embeddings=[query_embedding],
-            n_results=n + len(exclude_ids),
+            n_results=n_results,
             where={"role": role},
         )
 
