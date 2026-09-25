@@ -46,6 +46,7 @@ class SessionState:
     created_at: float
     answer_log_path: Optional[str] = None
     evaluation_saved: bool = False
+    report_cache: Optional[Dict[str, object]] = None
 
 
 _SESSIONS: Dict[str, SessionState] = {}
@@ -420,7 +421,9 @@ def get_report(session_id: str) -> Dict[str, object]:
     role_results = state.evaluator.aggregate_role_scores(serializable)
     final_summary = state.evaluator.generate_final_summary(serializable, role_results)
     _write_evaluation_json(state)
-    return generate_report(serializable, role_results, final_summary=final_summary)
+    report = generate_report(serializable, role_results, final_summary=final_summary)
+    state.report_cache = report
+    return report
 
 
 @app.get("/interview/{session_id}/export")
