@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import random
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -8,8 +7,6 @@ from typing import Dict, List, Optional
 from role_extractor import DetectedRole
 from vector_store import InterviewVectorStore, QuestionRecord
 from coding_round import load_coding_round_questions
-from llm_client import llm_client
-from prompts import QUESTION_SELECTION_SYSTEM_PROMPT
 
 
 @dataclass
@@ -34,7 +31,10 @@ class InterviewSession:
         if not roles:
             raise ValueError("At least one role is required to start an interview.")
 
-        self.roles = roles[:2]
+        if len(roles) > 2:
+            # Interviews are designed around at most two role tracks.
+            roles = sorted(roles, key=lambda r: r.confidence, reverse=True)[:2]
+        self.roles = roles
         self.store = store or InterviewVectorStore()
 
         # Warmup is stored under the first role list and counts toward that role quota.
@@ -84,17 +84,20 @@ class InterviewSession:
     def _current_role_name(self) -> str:
         return self.role_order[self.current_role_index]
 
-    def _select_question_with_llm(
+    def _select_question(
         self,
         role_name: str,
         candidates: List[QuestionRecord],
     ) -> QuestionRecord:
+        """Pick one question from the candidates.
+
+        Random selection ensures variety across sessions and avoids repeats
+        because already-asked IDs are excluded upstream.
+        """
         if not candidates:
             raise ValueError("No candidate questions provided for selection.")
         if len(candidates) == 1:
             return candidates[0]
-
-        # Random selection ensures variety and avoids repeats when exclude_ids is used.
         return random.choice(candidates)
 
     def _has_more_technical_questions(self) -> bool:
@@ -159,7 +162,7 @@ class InterviewSession:
         if not fetched:
             return None
 
-        question = self._select_question_with_llm(role_name, fetched)
+        question = self._select_question(role_name, fetched)
         self.asked_question_ids.append(question.id)
         self.questions_by_role[role_name].append(QuestionWithEvaluation(question=question))
         return question
@@ -172,9 +175,11 @@ class InterviewSession:
         reasoning: Optional[str],
         strengths: List[str],
         weaknesses: List[str],
-    ) -> None:
+    ) -> bool:
         """
         Store evaluation results for a given question.
+
+        Returns True when the question exists and was updated, False otherwise.
         """
         for role_name, qlist in self.questions_by_role.items():
             for item in qlist:
@@ -184,7 +189,8 @@ class InterviewSession:
                     item.reasoning = reasoning
                     item.strengths = strengths
                     item.weaknesses = weaknesses
-                    return
+                    return True
+        return False
 
     def to_serializable(self) -> Dict[str, Dict[str, List[Dict[str, object]]]]:
         """
