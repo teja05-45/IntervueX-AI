@@ -59,6 +59,9 @@ ALLOWED_AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/wav", "audio/x-wav", "a
 
 logger = logging.getLogger("interview_api")
 
+# Answer log directory for interview artifacts (git-ignored runtime data).
+ANSWER_LOG_DIR = os.getenv("ANSWER_LOG_DIR", "interview_logs")
+
 
 class RoleInput(BaseModel):
     name: str
@@ -172,9 +175,9 @@ def _find_question(session: InterviewSession, question_id: str) -> Optional[Ques
 
 
 def _init_answer_log(state: SessionState) -> None:
-    os.makedirs("interview_logs", exist_ok=True)
+    os.makedirs(ANSWER_LOG_DIR, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    log_path = os.path.join("interview_logs", f"interview_answers_{timestamp}.json")
+    log_path = os.path.join(ANSWER_LOG_DIR, f"interview_answers_{timestamp}.json")
     roles = [r.name for r in state.session.roles]
     payload = {
         "started_at": datetime.now().isoformat(),
