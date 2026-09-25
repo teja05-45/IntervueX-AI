@@ -265,6 +265,8 @@ def health() -> Dict[str, str]:
 
 @app.post("/resume/parse")
 async def parse_resume(file: UploadFile = File(...)) -> Dict[str, str]:
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="A file with a name is required.")
     file_bytes = await _read_upload(file)
     raw, cleaned = parse_resume_file(file.filename, file_bytes)
     return {"raw_text": raw, "cleaned_text": cleaned}
@@ -272,6 +274,8 @@ async def parse_resume(file: UploadFile = File(...)) -> Dict[str, str]:
 
 @app.post("/resume/analyze")
 async def analyze_resume(file: UploadFile = File(...)) -> Dict[str, object]:
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="A file with a name is required.")
     file_bytes = await _read_upload(file)
     raw, cleaned = parse_resume_file(file.filename, file_bytes)
     roles = extract_roles_from_resume(cleaned)
