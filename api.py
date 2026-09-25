@@ -228,19 +228,19 @@ def _write_evaluation_json(state: SessionState) -> None:
 @app.exception_handler(LLMError)
 def llm_error_handler(request: Request, exc: LLMError) -> JSONResponse:
     logger.error("LLM failure on %s: %s", request.url.path, exc)
-    return JSONResponse(status_code=503, detail={"message": str(exc)})
+    return JSONResponse(status_code=503, content={"detail": {"message": str(exc)}})
 
 
 @app.exception_handler(ResumeParseError)
 def resume_parse_error_handler(request: Request, exc: ResumeParseError) -> JSONResponse:
-    return JSONResponse(status_code=400, detail={"message": str(exc)})
+    return JSONResponse(status_code=400, content={"detail": {"message": str(exc)}})
 
 
 @app.exception_handler(Exception)
 def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
     # Never leak internals to clients; keep the detail in server logs.
-    logger.exception("Unhandled error on %s", request.url.path)
-    return JSONResponse(status_code=500, detail={"message": "Internal server error."})
+    logger.error("Unhandled error on %s: %r", request.url.path, exc)
+    return JSONResponse(status_code=500, content={"detail": {"message": "Internal server error."}})
 
 
 @app.get("/health")
