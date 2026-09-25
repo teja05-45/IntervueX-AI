@@ -30,11 +30,15 @@ from vector_store import InterviewVectorStore, QuestionRecord
 
 
 app = FastAPI(title="AI Interview Agent API", version="1.0.0")
+
+# The API serves the frontend itself; CORS is only needed for separately
+# hosted frontends. Credentials are not used by this API, so wildcard origins
+# remain safe here.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=os.getenv("CORS_ALLOW_ORIGINS", "*").split(","),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
 
