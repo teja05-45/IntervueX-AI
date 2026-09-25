@@ -677,17 +677,30 @@ def build_sample_questions() -> List[QuestionRecord]:
 
 
 def main() -> None:
+    import logging
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     os.makedirs("vector_store", exist_ok=True)
     store = InterviewVectorStore()
+    existing = store.count()
     pdf_questions = load_questions_from_role_pdfs()
     builtin_questions = build_builtin_sample_questions()
     questions = pdf_questions + builtin_questions
-    store.add_questions(questions)
-    print(
-        "Seeded vector store with "
-        f"{len(questions)} questions "
-        f"({len(pdf_questions)} from {ROLE_QUESTION_DIR}, {len(builtin_questions)} built-in)."
-    )
+
+    if existing == 0:
+        store.add_questions(questions)
+        print(
+            "Seeded vector store with "
+            f"{len(questions)} questions "
+            f"({len(pdf_questions)} from {ROLE_QUESTION_DIR}, {len(builtin_questions)} built-in)."
+        )
+    else:
+        # Upsert is idempotent, but skip the embedding work when nothing changed.
+        print(
+            f"Vector store already contains {existing} questions; "
+            "refreshing corpus metadata only."
+        )
+        store.add_questions(questions)
 
 
 if __name__ == "__main__":
