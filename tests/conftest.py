@@ -104,6 +104,8 @@ def fake_embedder():
 @pytest.fixture
 def seeded_store(fake_embedder, monkeypatch):
     """InterviewVectorStore with a fake embedder and in-memory chroma."""
+    import uuid
+
     import chromadb
 
     from vector_store import InterviewVectorStore
@@ -111,11 +113,13 @@ def seeded_store(fake_embedder, monkeypatch):
 
     monkeypatch.setattr("vector_store.store.SentenceTransformer", lambda model: fake_embedder)
 
+    # Unique names per test: chroma's in-memory system is shared per process.
+    suffix = uuid.uuid4().hex[:8]
     store = InterviewVectorStore.__new__(InterviewVectorStore)
     client = chromadb.Client()
     store._client = client
-    store._collection = client.get_or_create_collection("test_questions")
-    store._answer_collection = client.get_or_create_collection("test_questions_answers")
+    store._collection = client.get_or_create_collection(f"test_questions_{suffix}")
+    store._answer_collection = client.get_or_create_collection(f"test_questions_{suffix}_answers")
     store._embedder = fake_embedder
     store.add_questions(
         [

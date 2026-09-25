@@ -111,6 +111,8 @@ def test_expected_concepts_json_recovery(seeded_store):
 
 
 def test_answer_collection_backfill_from_question_collection(fake_embedder, monkeypatch):
+    import uuid
+
     import chromadb
 
     from vector_store import InterviewVectorStore
@@ -118,9 +120,10 @@ def test_answer_collection_backfill_from_question_collection(fake_embedder, monk
     monkeypatch.setattr("vector_store.store.SentenceTransformer", lambda model: fake_embedder)
     store = InterviewVectorStore.__new__(InterviewVectorStore)
     client = chromadb.Client()
+    suffix = uuid.uuid4().hex[:8]
     store._client = client
-    store._collection = client.get_or_create_collection("backfill_questions")
-    store._answer_collection = client.get_or_create_collection("backfill_answers")
+    store._collection = client.get_or_create_collection(f"backfill_questions_{suffix}")
+    store._answer_collection = client.get_or_create_collection(f"backfill_answers_{suffix}")
     store._embedder = fake_embedder
 
     store._collection.upsert(
