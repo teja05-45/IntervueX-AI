@@ -163,12 +163,37 @@ const resumeToast = (message, type = "info") => {
   setMessageState(el.resumeMessage, message, type);
 };
 
+const extractErrorMessage = async (response) => {
+  try {
+    const data = await response.json();
+    if (data && typeof data === "object") {
+      if (data.detail && typeof data.detail === "object" && data.detail.message) {
+        return data.detail.message;
+      }
+      if (typeof data.detail === "string") {
+        return data.detail;
+      }
+      if (data.message) {
+        return data.message;
+      }
+    }
+  } catch (_err) {
+    // response body was not JSON; fall through to generic message
+  }
+  return `Request failed (${response.status})`;
+};
+
 const apiFetch = async (path, options = {}) => {
   const base = state.apiBase.replace(/\/$/, "");
-  const response = await fetch(`${base}${path}`, options);
+  let response;
+  try {
+    response = await fetch(`${base}${path}`, options);
+  } catch (err) {
+    throw new Error("Cannot reach the server. Check that the backend is running.");
+  }
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Request failed (${response.status})`);
+    const message = await extractErrorMessage(response);
+    throw new Error(message);
   }
   if (response.status === 204) return null;
   return response.json();
@@ -547,6 +572,7 @@ const clearAutoRecordTimers = () => {
 
 const uploadAudioAnswer = async (blob, options = {}) => {
   if (!state.sessionId || !state.question) return;
+  const questionId = state.question.id;
   setStopBtnState(true);
   const ext = blob.type.includes("ogg") ? "ogg" : "webm";
   const formData = new FormData();
@@ -554,7 +580,7 @@ const uploadAudioAnswer = async (blob, options = {}) => {
   try {
     const data = await apiFetch(
       `/interview/${state.sessionId}/answer/audio?question_id=${encodeURIComponent(
-        state.question.id
+        questionId
       )}`,
       {
         method: "POST",
@@ -648,9 +674,10 @@ const submitCodingAnswer = async ({ timedOut = false } = {}) => {
 
   state.codingSubmitting = true;
   setCodingSubmitBtnState(true);
+  const questionId = state.question.id;
   try {
     const payload = {
-      question_id: state.question.id,
+      question_id: questionId,
       answer_text: answerText,
     };
     const data = await apiFetch(`/interview/${state.sessionId}/answer`, {
@@ -935,10 +962,11 @@ const submitTimeoutAnswer = async () => {
     await submitCodingAnswer({ timedOut: true });
     return;
   }
+  const questionId = state.question.id;
   setStopBtnState(true);
   try {
     const payload = {
-      question_id: state.question.id,
+      question_id: questionId,
       answer_text: "(No answer - time expired)",
     };
     const data = await apiFetch(`/interview/${state.sessionId}/answer`, {
@@ -956,10 +984,11 @@ const submitTimeoutAnswer = async () => {
 const submitStoppedAnswerWithoutAudio = async () => {
   if (!state.question || !state.sessionId || state.interviewLocked) return;
   if (isCodingQuestion()) return;
+  const questionId = state.question.id;
   setStopBtnState(true);
   try {
     const payload = {
-      question_id: state.question.id,
+      question_id: questionId,
       answer_text: "(Candidate stopped early)",
     };
     const data = await apiFetch(`/interview/${state.sessionId}/answer`, {
