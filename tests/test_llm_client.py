@@ -81,10 +81,13 @@ def _make_backend(create_behavior):
         def create(self, **kwargs):
             return create_behavior(**kwargs)
 
+    class ChatNamespace:
+        completions = Completions()
+
     class Backend:
         pass
 
-    Backend.completions = Completions()
+    Backend.chat = ChatNamespace()
     return Backend()
 
 
