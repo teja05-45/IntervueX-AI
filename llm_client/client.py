@@ -52,8 +52,9 @@ def parse_llm_json(text: str) -> dict:
 
 
 class LLMClient:
-    """
-    Provider-agnostic chat client. Supports:
+    """Provider-agnostic chat client.
+
+    Supports:
 
     - "groq":   hosted Groq cloud inference (GROQ_API_KEY required)
     - "ollama": local OpenAI-compatible server (OLLAMA_BASE_URL)
@@ -117,10 +118,6 @@ class LLMClient:
         except Exception as exc:
             raise LLMError(f"LLM request failed ({self.provider}): {exc}") from exc
         return _extract_response_text(response)
-
-
-def _default_provider() -> str:
-    return llm_config.provider
 
 
 def _create_default_client() -> LLMClient:
