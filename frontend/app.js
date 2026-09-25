@@ -633,6 +633,10 @@ const startRecording = async () => {
         return;
       }
       if (el.audioPlayback) {
+        // Revoke the previous object URL so recordings do not accumulate.
+        if (el.audioPlayback.src && el.audioPlayback.src.startsWith("blob:")) {
+          URL.revokeObjectURL(el.audioPlayback.src);
+        }
         el.audioPlayback.src = URL.createObjectURL(blob);
         el.audioPlayback.hidden = false;
       }
