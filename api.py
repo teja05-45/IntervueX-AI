@@ -65,14 +65,14 @@ ANSWER_LOG_DIR = os.getenv("ANSWER_LOG_DIR", "interview_logs")
 
 class RoleInput(BaseModel):
     name: str
-    confidence: float = 0.5
+    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
     rationale: str = ""
 
 
 class StartInterviewRequest(BaseModel):
     resume_text: Optional[str] = None
     roles: Optional[List[RoleInput]] = None
-    max_roles: int = 2
+    max_roles: int = Field(default=2, ge=1, le=5)
 
 
 class StartInterviewResponse(BaseModel):
