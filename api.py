@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import tempfile
 import time
@@ -9,16 +10,20 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 from datetime import datetime
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from audio_io import transcribe_audio_file
+from llm_client import LLMError
+
+from audio_io import AudioTranscriptionError, transcribe_audio_file
 from evaluation_engine import AnswerEvaluator
 from interview_engine import InterviewSession, QuestionWithEvaluation
 from report_generator import generate_report
 from resume_parser import parse_resume_file
+from resume_parser.parser import ResumeParseError
 from role_extractor import DetectedRole, extract_roles_from_resume
 from vector_store import InterviewVectorStore, QuestionRecord
 
@@ -43,6 +48,14 @@ class SessionState:
 
 
 _SESSIONS: Dict[str, SessionState] = {}
+
+# Maximum accepted upload size for resumes and audio (10 MB).
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+# Audio MIME types the frontend MediaRecorder can produce.
+ALLOWED_AUDIO_TYPES = ("audio/webm", "audio/ogg", "audio/wav", "audio/x-wav", "audio/wave")
+
+logger = logging.getLogger("interview_api")
 
 
 class RoleInput(BaseModel):
@@ -81,11 +94,60 @@ class AnswerResponse(BaseModel):
     has_more_questions: bool
 
 
+async def _read_upload(file: UploadFile) -> bytes:
+    """Read an uploaded file, enforcing the size limit."""
+    file_bytes = await file.read()
+    if len(file_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded file is too large (limit 10 MB).")
+    return file_bytes
+
+
 def _get_session_state(session_id: str) -> SessionState:
     state = _SESSIONS.get(session_id)
     if not state:
         raise HTTPException(status_code=404, detail="Session not found.")
     return state
+
+
+def _evaluate_and_record(
+    state: SessionState,
+    item: QuestionWithEvaluation,
+    answer_text: str,
+) -> None:
+    """Evaluate one answer (or record it unscored) and store it on the session.
+
+    Shared by the text and audio answer routes so both follow identical rules:
+    warmup and coding-round answers are stored unscored, everything else is
+    scored by the evaluator. LLM failures raise LLMError so the route can map
+    them to a 503 without corrupting session state.
+    """
+    if item.question.id == "warmup_1" or item.question.role == "coding_round":
+        state.session.record_answer_evaluation(
+            question_id=item.question.id,
+            answer_text=answer_text,
+            score=None,
+            reasoning=None,
+            strengths=[],
+            weaknesses=[],
+        )
+        return
+
+    eval_result = state.evaluator.evaluate_answer(
+        question_id=item.question.id,
+        role_name=item.question.role,
+        question=item.question.question,
+        ideal_answer=item.question.ideal_answer,
+        expected_concepts=item.question.expected_concepts,
+        candidate_answer=answer_text,
+    )
+    state.session.record_answer_evaluation(
+        question_id=item.question.id,
+        answer_text=answer_text,
+        score=int(eval_result["score"]),
+        reasoning=str(eval_result["reasoning"]),
+        strengths=list(eval_result["strengths"]),
+        weaknesses=list(eval_result["weaknesses"]),
+    )
 
 
 def _question_to_response(question: QuestionRecord) -> QuestionResponse:
@@ -163,6 +225,24 @@ def _write_evaluation_json(state: SessionState) -> None:
     state.evaluation_saved = True
 
 
+@app.exception_handler(LLMError)
+def llm_error_handler(request: Request, exc: LLMError) -> JSONResponse:
+    logger.error("LLM failure on %s: %s", request.url.path, exc)
+    return JSONResponse(status_code=503, detail={"message": str(exc)})
+
+
+@app.exception_handler(ResumeParseError)
+def resume_parse_error_handler(request: Request, exc: ResumeParseError) -> JSONResponse:
+    return JSONResponse(status_code=400, detail={"message": str(exc)})
+
+
+@app.exception_handler(Exception)
+def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    # Never leak internals to clients; keep the detail in server logs.
+    logger.exception("Unhandled error on %s", request.url.path)
+    return JSONResponse(status_code=500, detail={"message": "Internal server error."})
+
+
 @app.get("/health")
 def health() -> Dict[str, str]:
     return {"status": "ok"}
@@ -170,14 +250,14 @@ def health() -> Dict[str, str]:
 
 @app.post("/resume/parse")
 async def parse_resume(file: UploadFile = File(...)) -> Dict[str, str]:
-    file_bytes = await file.read()
+    file_bytes = await _read_upload(file)
     raw, cleaned = parse_resume_file(file.filename, file_bytes)
     return {"raw_text": raw, "cleaned_text": cleaned}
 
 
 @app.post("/resume/analyze")
 async def analyze_resume(file: UploadFile = File(...)) -> Dict[str, object]:
-    file_bytes = await file.read()
+    file_bytes = await _read_upload(file)
     raw, cleaned = parse_resume_file(file.filename, file_bytes)
     roles = extract_roles_from_resume(cleaned)
     return {
@@ -192,7 +272,11 @@ def extract_roles(payload: Dict[str, object]) -> Dict[str, object]:
     resume_text = str(payload.get("resume_text", "")).strip()
     if not resume_text:
         raise HTTPException(status_code=400, detail="resume_text is required.")
-    max_roles = int(payload.get("max_roles", 2))
+    try:
+        max_roles = int(payload.get("max_roles", 2))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="max_roles must be an integer.")
+    max_roles = max(1, min(5, max_roles))
     roles = extract_roles_from_resume(resume_text, max_roles=max_roles)
     return {
         "roles": [RoleInput(name=r.name, confidence=r.confidence, rationale=r.rationale) for r in roles],
@@ -240,38 +324,16 @@ def submit_answer(session_id: str, payload: AnswerRequest) -> AnswerResponse:
     item = _find_question(state.session, payload.question_id)
     if not item:
         raise HTTPException(status_code=404, detail="Question not found for this session.")
+    if item.answer_text is not None:
+        raise HTTPException(status_code=409, detail="This question has already been answered.")
 
-    if item.question.id == "warmup_1" or item.question.role == "coding_round":
-        state.session.record_answer_evaluation(
-            question_id=item.question.id,
-            answer_text=payload.answer_text,
-            score=None,
-            reasoning=None,
-            strengths=[],
-            weaknesses=[],
-        )
-    else:
-        eval_result = state.evaluator.evaluate_answer(
-            question_id=item.question.id,
-            role_name=item.question.role,
-            question=item.question.question,
-            ideal_answer=item.question.ideal_answer,
-            expected_concepts=item.question.expected_concepts,
-            candidate_answer=payload.answer_text,
-        )
-        state.session.record_answer_evaluation(
-            question_id=item.question.id,
-            answer_text=payload.answer_text,
-            score=int(eval_result["score"]),
-            reasoning=str(eval_result["reasoning"]),
-            strengths=list(eval_result["strengths"]),
-            weaknesses=list(eval_result["weaknesses"]),
-        )
+    answer_text = payload.answer_text.strip() or "(No answer - empty submission)"
+    _evaluate_and_record(state, item, answer_text)
     _append_answer_log(
         state,
         item,
-        payload.answer_text,
-        was_timeout="(No answer - time expired)" in payload.answer_text,
+        answer_text,
+        was_timeout="(No answer - time expired)" in answer_text,
     )
 
     return AnswerResponse(
@@ -286,51 +348,39 @@ async def submit_audio_answer(session_id: str, question_id: str, file: UploadFil
     item = _find_question(state.session, question_id)
     if not item:
         raise HTTPException(status_code=404, detail="Question not found for this session.")
+    if item.answer_text is not None:
+        raise HTTPException(status_code=409, detail="This question has already been answered.")
     if item.question.role == "coding_round":
         raise HTTPException(
             status_code=400,
             detail="Coding round accepts text answers only. Use /interview/{session_id}/answer.",
         )
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
-        tmp.write(await file.read())
+    content_type = (file.content_type or "").lower().split(";")[0].strip()
+    if content_type and not content_type.startswith(ALLOWED_AUDIO_TYPES):
+        raise HTTPException(status_code=415, detail=f"Unsupported audio type: {content_type}")
+
+    file_bytes = await _read_upload(file)
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+
+    suffix = ".ogg" if "ogg" in content_type else (".wav" if "wav" in content_type else ".webm")
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(file_bytes)
         temp_path = tmp.name
     try:
         answer_text = transcribe_audio_file(temp_path)
+    except AudioTranscriptionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     finally:
         try:
             os.unlink(temp_path)
         except OSError:
             pass
     if not answer_text:
-        raise HTTPException(status_code=400, detail="Transcription returned empty text.")
+        raise HTTPException(status_code=422, detail="Transcription returned empty text.")
 
-    if item.question.id == "warmup_1" or item.question.role == "coding_round":
-        state.session.record_answer_evaluation(
-            question_id=item.question.id,
-            answer_text=answer_text,
-            score=None,
-            reasoning=None,
-            strengths=[],
-            weaknesses=[],
-        )
-    else:
-        eval_result = state.evaluator.evaluate_answer(
-            question_id=item.question.id,
-            role_name=item.question.role,
-            question=item.question.question,
-            ideal_answer=item.question.ideal_answer,
-            expected_concepts=item.question.expected_concepts,
-            candidate_answer=answer_text,
-        )
-        state.session.record_answer_evaluation(
-            question_id=item.question.id,
-            answer_text=answer_text,
-            score=int(eval_result["score"]),
-            reasoning=str(eval_result["reasoning"]),
-            strengths=list(eval_result["strengths"]),
-            weaknesses=list(eval_result["weaknesses"]),
-        )
+    _evaluate_and_record(state, item, answer_text)
     _append_answer_log(
         state,
         item,
@@ -355,9 +405,14 @@ def get_report(session_id: str) -> Dict[str, object]:
 
 
 @app.get("/interview/{session_id}/export")
-def export_interview(session_id: str) -> Dict[str, object]:
+def export_interview(session_id: str) -> JSONResponse:
+    """Download the session's answers as a JSON file attachment."""
     state = _get_session_state(session_id)
-    return state.session.to_serializable()
+    data = state.session.to_serializable()
+    headers = {
+        "Content-Disposition": f'attachment; filename="interview_answers_{session_id[:8]}.json"'
+    }
+    return JSONResponse(content=data, headers=headers)
 
 
 @app.delete("/interview/{session_id}")
