@@ -96,7 +96,8 @@ def test_full_flow_serves_full_quota_when_pool_allows(seeded_store, monkeypatch)
     from interview_engine import InterviewSession
     from tests.helpers import make_question as mq
 
-    for i in range(4, 11):
+    # Quota 10 = warmup + 9 technical; the warmup counts toward the quota.
+    for i in range(4, 10):
         seeded_store.add_questions([mq(f"be_{i}")])
     session = InterviewSession(roles=[make_role()], store=seeded_store)
     ids = []
@@ -105,7 +106,8 @@ def test_full_flow_serves_full_quota_when_pool_allows(seeded_store, monkeypatch)
         if q is None:
             break
         ids.append(q.id)
-    assert len(ids) == 12  # warmup + 10 technical + 1 coding
+    # Quota 10 includes the warmup: warmup + 9 technical + 1 coding.
+    assert len(ids) == 11
 
 
 def test_record_answer_evaluation_returns_false_for_unknown(session):
