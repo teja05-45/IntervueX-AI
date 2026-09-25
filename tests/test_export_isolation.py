@@ -52,11 +52,14 @@ def test_export_contains_only_own_session_data(client):
 
     rationale_a = export_a["roles"]["Backend Engineer"]["rationale"]
     rationale_b = export_b["roles"]["Backend Engineer"]["rationale"]
+    # Each export reflects only its own session's metadata.
     assert rationale_a == "session-A"
     assert rationale_b == "session-B"
-    # One warmup question each, distinct objects (no shared state).
+    # Questions appear only after they have been served to that session.
+    assert client.get(f"/interview/{sid_a}/question").json()["id"] == "warmup_1"
+    export_a = client.get(f"/interview/{sid_a}/export").json()
     assert export_a["questions"]["Backend Engineer"][0]["id"] == "warmup_1"
-    assert export_b["questions"]["Backend Engineer"][0]["id"] == "warmup_1"
+    assert client.get(f"/interview/{sid_b}/question").json()["id"] == "warmup_1"
 
 
 def test_answers_do_not_leak_between_sessions(client):
@@ -71,6 +74,7 @@ def test_answers_do_not_leak_between_sessions(client):
     assert submitted.status_code == 200
 
     # Session B's warmup must still be unanswered.
+    client.get(f"/interview/{sid_b}/question")
     export_b = client.get(f"/interview/{sid_b}/export").json()
     warmup_b = export_b["questions"]["Backend Engineer"][0]
     assert warmup_b["answer_text"] is None
