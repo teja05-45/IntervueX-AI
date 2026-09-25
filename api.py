@@ -452,12 +452,3 @@ def delete_session(session_id: str) -> Dict[str, str]:
 
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="static")
-
-
-#python -m uvicorn api:app --reload --port 8000
-
-
-# cd frontend
-# python -m http.server 5500
-
-# python -m vector_store.init_vector_store
