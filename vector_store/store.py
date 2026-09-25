@@ -166,7 +166,8 @@ class InterviewVectorStore:
             if questions:
                 self.add_questions(questions)
                 return True
-        except Exception:
+        except Exception as exc:
+            logger.warning("Seeding from sample corpus failed: %s", exc)
             return False
         return False
 

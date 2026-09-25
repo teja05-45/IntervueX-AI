@@ -201,7 +201,8 @@ def _append_answer_log(
     try:
         with open(log_path, "r", encoding="utf-8") as f:
             payload = json.load(f)
-    except Exception:
+    except (OSError, json.JSONDecodeError):
+        logger.warning("Answer log %s unreadable; starting a fresh log.", log_path)
         payload = {"started_at": datetime.now().isoformat(), "roles": [], "answers": []}
 
     payload["answers"].append(
