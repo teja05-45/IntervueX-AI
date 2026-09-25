@@ -49,7 +49,11 @@ class InterviewVectorStore:
         self.ensure_answer_collection()
 
     def _embed(self, texts: List[str]) -> List[List[float]]:
-        return self._embedder.encode(texts, show_progress_bar=False).tolist()
+        result = self._embedder.encode(texts, show_progress_bar=False)
+        # numpy arrays expose .tolist(); plain list output is passed through.
+        if hasattr(result, "tolist"):
+            return result.tolist()
+        return [list(vector) for vector in result]
 
     def add_questions(self, questions: List[QuestionRecord]) -> None:
         ids = [q.id for q in questions]
