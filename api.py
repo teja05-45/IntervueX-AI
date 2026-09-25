@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import tempfile
+import threading
 import time
 import uuid
 from dataclasses import dataclass
@@ -48,6 +49,7 @@ class SessionState:
 
 
 _SESSIONS: Dict[str, SessionState] = {}
+_sessions_lock = threading.Lock()
 
 # Maximum accepted upload size for resumes and audio (10 MB).
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -103,7 +105,8 @@ async def _read_upload(file: UploadFile) -> bytes:
 
 
 def _get_session_state(session_id: str) -> SessionState:
-    state = _SESSIONS.get(session_id)
+    with _sessions_lock:
+        state = _SESSIONS.get(session_id)
     if not state:
         raise HTTPException(status_code=404, detail="Session not found.")
     return state
@@ -302,7 +305,8 @@ def start_interview(payload: StartInterviewRequest) -> StartInterviewResponse:
     session_id = str(uuid.uuid4())
     state = SessionState(session=session, evaluator=evaluator, created_at=time.time())
     _init_answer_log(state)
-    _SESSIONS[session_id] = state
+    with _sessions_lock:
+        _SESSIONS[session_id] = state
 
     total_questions = sum(session.questions_per_role.values()) + 1
     response_roles = [RoleInput(name=r.name, confidence=r.confidence, rationale=r.rationale) for r in roles]
@@ -417,9 +421,10 @@ def export_interview(session_id: str) -> JSONResponse:
 
 @app.delete("/interview/{session_id}")
 def delete_session(session_id: str) -> Dict[str, str]:
-    if session_id in _SESSIONS:
-        del _SESSIONS[session_id]
-        return {"status": "deleted"}
+    with _sessions_lock:
+        if session_id in _SESSIONS:
+            del _SESSIONS[session_id]
+            return {"status": "deleted"}
     raise HTTPException(status_code=404, detail="Session not found.")
 
 
