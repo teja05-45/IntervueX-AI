@@ -10,16 +10,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-LLMProvider = Literal["groq"]
+LLMProvider = Literal["groq", "ollama"]
 
 
 @dataclass
 class LLMConfig:
-    # Provider is fixed to Groq for the current setup.
-    provider: LLMProvider = "groq"
+    # Hosted Groq by default; "ollama" targets a local OpenAI-compatible server.
+    provider: str = os.getenv("LLM_PROVIDER", "groq")
     # Default to a widely-available Groq model; can be overridden via env.
     model: str = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
     temperature: float = float(os.getenv("LLM_TEMPERATURE", "0.2"))
+    # Seconds before a chat completion request is aborted.
+    timeout: float = float(os.getenv("LLM_TIMEOUT", "30"))
+    # Base URL for the Ollama server when provider is "ollama".
+    ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
 
 @dataclass
